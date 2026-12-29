@@ -67,8 +67,11 @@ const Width = chat.pageSlot<number | null>("width", {
 });
 
 function WidthHold() {
+	// 等 Pi 确认当前用户再应用宽度，避免刷新时短暂套用默认值。
+	const slot = slotOf(useHost(), Width);
+	const ready = useSyncExternalStore(slot.subscribe, slot.ready);
 	const [width] = usePageSlot(Width);
-	const enabled = width !== null;
+	const enabled = ready && width !== null;
 	useLayoutEffect(() => {
 		if (!enabled) return;
 		const root = document.documentElement;
@@ -79,8 +82,8 @@ function WidthHold() {
 		};
 	}, [enabled]);
 	useLayoutEffect(() => {
-		if (width !== null) document.documentElement.style.setProperty("--posvdm-chat-width", `${width}cqi`);
-	}, [width]);
+		if (enabled) document.documentElement.style.setProperty("--posvdm-chat-width", `${width}cqi`);
+	}, [enabled, width]);
 	return null;
 }
 
@@ -100,36 +103,58 @@ function WidthPresets({ mode, setMode }: { mode: Mode; setMode: (mode: Mode) => 
 	const { t } = useMessages(messages);
 	const [width, setWidth] = usePageSlot(Width);
 	const [presets, setPresets] = usePageSlot(Presets);
+	const [draft, setDraft] = useState<string>();
 	const [error, setError] = useState<"range" | "duplicate">();
 	const errorId = useId();
 	const input = useRef<HTMLInputElement>(null);
 	const add = useRef<HTMLButtonElement>(null);
 	const edit = useRef<HTMLButtonElement>(null);
 	const previous = useRef(mode);
+	const trackedWidth = useRef(width);
 	useLayoutEffect(() => {
 		const from = previous.current;
 		previous.current = mode;
 		if (mode === "add") {
 			input.current?.focus();
 			input.current?.select();
-		} else if (mode === "edit" || from === "edit") {
+		} else if (mode === "edit") {
 			edit.current?.focus();
+		} else if (from === "edit") {
+			(edit.current?.disabled ? add.current : edit.current)?.focus();
 		} else if (from === "add") {
 			add.current?.focus();
 		}
 	}, [mode]);
 
-	// 用户在设置页内移开焦点后，第一次 Esc 仍只退出预设编辑，不关闭设置页。
+	// 未手改候选值前跟随当前宽度，并清掉已过期的校验提示。
 	useLayoutEffect(() => {
-		if (mode !== "edit") return;
-		const settings = edit.current?.closest("[data-me]");
+		if (trackedWidth.current === width) return;
+		trackedWidth.current = width;
+		if (mode === "add" && draft === undefined) setError(undefined);
+	}, [mode, width, draft]);
+
+	// 添加或编辑预设时，焦点在设置页内移开后，第一次 Esc 仍只退出当前模式，不关闭设置页。
+	useLayoutEffect(() => {
+		if (mode === "select") return;
+		const settings = (mode === "add" ? input.current : edit.current)?.closest("[data-me]");
+		function hasPopup() {
+			if (!settings) return false;
+			if (settings.matches("[data-nested-dialog-open], [data-nested-drawer-open]")) return true;
+			if (settings.querySelector('[aria-haspopup][aria-expanded="true"]')) return true;
+			return Array.from(document.querySelectorAll('[data-command-scope="overlay"][data-open]')).some(
+				(el) => el !== settings && (settings.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+			);
+		}
 		function onEscape(event: KeyboardEvent) {
 			if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
 			if (event.target !== document.body && !(event.target instanceof Node && settings?.contains(event.target)))
 				return;
+			if (hasPopup()) return;
 			event.stopPropagation();
 			event.preventDefault();
 			setMode("select");
+			setDraft(undefined);
+			setError(undefined);
 		}
 		document.addEventListener("keydown", onEscape, true);
 		return () => document.removeEventListener("keydown", onEscape, true);
@@ -137,6 +162,7 @@ function WidthPresets({ mode, setMode }: { mode: Mode; setMode: (mode: Mode) => 
 
 	function close() {
 		setMode("select");
+		setDraft(undefined);
 		setError(undefined);
 	}
 
@@ -225,8 +251,17 @@ function WidthPresets({ mode, setMode }: { mode: Mode; setMode: (mode: Mode) => 
 							min={MIN}
 							max={MAX}
 							step={1}
-							defaultValue={width ?? ""}
-							onChange={() => setError(undefined)}
+							value={draft ?? width ?? ""}
+							onChange={(e) => {
+								setDraft(e.currentTarget.value);
+								setError(undefined);
+							}}
+							onInput={(e) => {
+								if (e.currentTarget.validity.badInput) {
+									setDraft("");
+									setError(undefined);
+								}
+							}}
 						/>
 						%
 						<IconButton type="submit" hierarchy="primary" aria-label={t("save")} title={t("save")}>
@@ -281,6 +316,10 @@ function WidthRow({ label, description }: PreferenceControlProps) {
 	const slot = slotOf(useHost(), Presets);
 	const ready = useSyncExternalStore(slot.subscribe, slot.ready);
 	if (!ready) return null;
+	function clearDraft(field: HTMLInputElement) {
+		setDraft(undefined);
+		if (field.validity.badInput) field.value = width === null ? "" : String(width);
+	}
 	return (
 		<li className={styles.row} data-chat-width={width ?? "original"}>
 			<label className={styles.heading}>
@@ -301,9 +340,19 @@ function WidthRow({ label, description }: PreferenceControlProps) {
 							setDraft(field.value);
 							if (valid(field.valueAsNumber)) setWidth(field.valueAsNumber);
 						}}
-						onBlur={() => setDraft(undefined)}
+						onBlur={(e) => clearDraft(e.currentTarget)}
 						onKeyDown={(e) => {
-							if (e.key === "Enter") e.currentTarget.blur();
+							if (e.nativeEvent.isComposing) return;
+							if (e.key === "Enter") {
+								e.currentTarget.blur();
+								return;
+							}
+							if (e.key !== "Escape") return;
+							const field = e.currentTarget;
+							if (!field.validity.badInput && (draft === undefined || valid(field.valueAsNumber))) return;
+							e.stopPropagation();
+							e.preventDefault();
+							clearDraft(field);
 						}}
 					/>
 					%

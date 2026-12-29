@@ -2,12 +2,35 @@
 @container (inline-size > 52rem) {
 	.enabled [data-transcript-scroller] > [data-selectable],
 	.enabled [data-transcript-handed] > div:first-child > div,
-	.enabled div:has(> :is([data-main-foot], [data-coding-start-composer], [data-transcript-loading])) {
+	.enabled div:has(> :is([data-main-foot], [data-coding-start-composer], [data-coding-start-denied])),
+	.enabled div:has(> :is([data-transcript-loading], [data-transcript-denied], [data-transcript-missing])),
+	.enabled div:has(> :is([data-transcript-context], [data-transcript-message-unavailable], [data-transcript-failed])) {
 		max-inline-size: calc(
 			max(var(--semantic-dimension-size-max-width-content-medium), var(--posvdm-chat-width)) +
 			2 *
 			var(--transcript-column-padding)
 		);
+	}
+
+	/* Elanor 的段落上限也用在引用、列表和居中的历史提示上。只在聊天记录内放宽。 */
+	.enabled [data-transcript-scroller],
+	.enabled [data-transcript-handed] > div,
+	.enabled :is([data-transcript-loading], [data-transcript-denied], [data-transcript-missing]),
+	.enabled :is([data-transcript-context], [data-transcript-message-unavailable], [data-transcript-failed]) {
+		--semantic-dimension-size-max-width-text: 100%;
+	}
+
+	/* 栏宽未变时保留原气泡上限。随正文增宽逐步放开，避免跨过 52rem 时气泡突然变宽。 */
+	.enabled [data-transcript-scroller] > [data-selectable],
+	.enabled [data-transcript-handed] > div:first-child > div {
+		--posvdm-body: min(var(--posvdm-chat-width), 100cqi - 2 * var(--transcript-column-padding));
+		--posvdm-extra: max(0px, var(--posvdm-body) - var(--semantic-dimension-size-max-width-content-medium));
+		--posvdm-bubble: calc(var(--semantic-dimension-size-max-width-content-small) + 2 * var(--posvdm-extra));
+	}
+
+	/* Elanor 的 fit-content(85%) 仍控制长消息的上限和短消息的自然宽度。 */
+	.enabled :is([data-transcript-scroller], [data-transcript-handed]) [data-transcript-user] {
+		--semantic-dimension-size-max-width-content-small: var(--posvdm-bubble);
 	}
 }
 

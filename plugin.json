@@ -1,7 +1,7 @@
 {
 	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
 	"name": "posvdm.chatwidth",
-	"version": "0.2.1",
+	"version": "0.2.2",
 	"title": "聊天区域宽度",
 	"description": "按聊天面板的可用宽度调整消息和输入框，设置保存在当前浏览器。",
 	"requires": ["pi.preferences", "pi.transcript"]

@@ -1,6 +1,6 @@
 {
 	"name": "pi-roam-chat-width",
-	"version": "0.2.1",
+	"version": "0.2.2",
 	"description": "按聊天面板的可用宽度调整消息和输入框，设置保存在当前浏览器。",
 	"keywords": [
 		"pi-roam-plugin",

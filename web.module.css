@@ -1,0 +1,114 @@
+/* 正文和输入框各自的容器都与面板同宽。按容器计算正文宽度，保留原有内边距和 100% 上限。 */
+@container (inline-size > 52rem) {
+	.enabled [data-transcript-scroller] > [data-selectable],
+	.enabled [data-transcript-handed] > div:first-child > div,
+	.enabled div:has(> :is([data-main-foot], [data-coding-start-composer], [data-transcript-loading])) {
+		max-inline-size: calc(
+			max(var(--semantic-dimension-size-max-width-content-medium), var(--posvdm-chat-width)) +
+			2 *
+			var(--transcript-column-padding)
+		);
+	}
+}
+
+.row {
+	display: flex;
+	flex-direction: column;
+	gap: var(--semantic-dimension-space-gap-small);
+	padding: var(--semantic-dimension-space-padding-large) var(--semantic-dimension-space-padding-small);
+	border-block-end: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-secondary);
+	font: var(--semantic-typography-ui-primary);
+}
+
+.heading,
+.number,
+.track,
+.presets {
+	display: flex;
+	align-items: center;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+.heading {
+	justify-content: space-between;
+}
+
+.number input {
+	inline-size: 4.5rem;
+	padding: var(--semantic-dimension-space-padding-x-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-primary);
+	border-radius: var(--semantic-dimension-radius-small);
+	color: inherit;
+	background: var(--semantic-color-background-canvas);
+	font: inherit;
+	text-align: center;
+}
+
+.track,
+.hint {
+	color: var(--semantic-color-text-secondary);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.track input {
+	flex: 1;
+	min-inline-size: 0;
+	block-size: var(--semantic-dimension-size-small);
+	margin: 0;
+	accent-color: var(--semantic-color-text-link);
+	cursor: pointer;
+}
+
+.row[data-chat-width="original"] .track input {
+	accent-color: var(--semantic-color-text-secondary);
+}
+
+.presets {
+	flex-wrap: wrap;
+}
+
+.presets [data-width-preset],
+.presets [data-presets-done] {
+	padding-inline: var(--semantic-dimension-space-padding-medium);
+}
+
+.add {
+	color: var(--semantic-color-text-link);
+	border: var(--semantic-dimension-border-width-small) solid currentColor;
+}
+
+.row input:disabled {
+	cursor: default;
+	opacity: var(--semantic-number-opacity-disabled);
+}
+
+.fixed,
+.removable {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: var(--semantic-dimension-size-small);
+	padding-inline-start: var(--semantic-dimension-space-padding-medium);
+	gap: var(--semantic-dimension-space-gap-xx-small);
+	border: var(--semantic-dimension-border-width-small) solid var(--semantic-color-border-primary);
+	border-radius: var(--semantic-dimension-radius-small);
+}
+
+.fixed {
+	color: var(--semantic-color-text-secondary);
+	padding-inline-end: var(--semantic-dimension-space-padding-medium);
+}
+
+.remove:hover,
+.remove:focus-visible {
+	color: var(--semantic-color-text-negative);
+}
+
+.number input:invalid,
+.number input[aria-invalid="true"] {
+	border-color: var(--semantic-color-text-negative);
+}
+
+.error {
+	color: var(--semantic-color-text-negative);
+	font: var(--semantic-typography-ui-secondary);
+}

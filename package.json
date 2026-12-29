@@ -1,0 +1,46 @@
+{
+	"name": "pi-roam-chat-width",
+	"version": "0.2.1",
+	"description": "按聊天面板的可用宽度调整消息和输入框，设置保存在当前浏览器。",
+	"keywords": [
+		"pi-roam-plugin",
+		"pi-roam",
+		"chat-width",
+		"ultrawide",
+		"宽屏"
+	],
+	"license": "AGPL-3.0-or-later",
+	"homepage": "https://github.com/PosvdM/pi-roam-chat-width#readme",
+	"bugs": {
+		"url": "https://github.com/PosvdM/pi-roam-chat-width/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/PosvdM/pi-roam-chat-width.git"
+	},
+	"type": "module",
+	"files": [
+		"plugin.json",
+		"plugin.ts",
+		"web.tsx",
+		"web.module.css",
+		"tsconfig.json",
+		"CHANGELOG.md"
+	],
+	"engines": {
+		"node": ">=26.15.1"
+	},
+	"peerDependencies": {
+		"@earendil-works/pi-roam": "^1.12.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.3.5",
+		"@earendil-works/pi-roam": "1.12.0",
+		"@types/node": "22.19.19",
+		"typescript": "7.0.2"
+	},
+	"scripts": {
+		"check": "tsc -p . && biome check --error-on-warnings . && node --import ./test/links.mjs node_modules/@earendil-works/pi-roam/dist/pi-roam.js plugin check .",
+		"test": "node --import ./test/links.mjs --import @earendil-works/pi-roam/v1/testing/register --test --test-timeout=60000 --test-force-exit test/width.test.mjs"
+	}
+}
